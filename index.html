@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>計算機</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #1a1a2e;
+      font-family: sans-serif;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 40px 48px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      width: 360px;
+    }
+
+    h1 {
+      margin: 0 0 28px;
+      font-size: 24px;
+      color: #1a1a2e;
+    }
+
+    .inputs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 12px 10px;
+      font-size: 20px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: #4a90d9;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px 0;
+      font-size: 22px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #ffffff;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+      filter: brightness(0.9);
+    }
+
+    .btn-plus  { background-color: #4a90d9; }
+    .btn-minus { background-color: #e05c5c; }
+    .btn-mul   { background-color: #4caf7d; }
+    .btn-div   { background-color: #f0943a; }
+
+    #formula {
+      font-size: 18px;
+      color: #888;
+      min-height: 24px;
+      margin-bottom: 6px;
+    }
+
+    #result {
+      font-size: 52px;
+      font-weight: bold;
+      color: #1a1a2e;
+      min-height: 64px;
+      word-break: break-all;
+    }
+
+    #result.error {
+      color: #e05c5c;
+      font-size: 22px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade {
+      animation: fadeIn 0.3s ease both;
+    }
+
+    #usePrevBtn {
+      display: none;
+      margin-top: 14px;
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      flex: unset;
+      background: #f0f0f0;
+      color: #1a1a2e;
+      border-radius: 8px;
+    }
+
+    #usePrevBtn:hover {
+      background: #4a90d9;
+      color: #fff;
+      filter: none;
+    }
+
+    /* ── 計算履歴 ── */
+    .history-section {
+      margin-top: 24px;
+      width: 360px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 10px;
+    }
+
+    .history-header h2 {
+      margin: 0;
+      font-size: 16px;
+      color: #ccc;
+    }
+
+    .clear-btn {
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      background: transparent;
+      border: 1.5px solid #555;
+      border-radius: 8px;
+      color: #aaa;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .clear-btn:hover {
+      background: #e05c5c;
+      border-color: #e05c5c;
+      color: #fff;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-list li {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 16px;
+      color: #1a1a2e;
+      text-align: right;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      animation: fadeIn 0.3s ease both;
+    }
+
+    .history-list li .expr {
+      font-size: 12px;
+      color: #888;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .history-list li .answer {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .history-list li.error-item .answer {
+      color: #e05c5c;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>計算機</h1>
+
+    <!-- 数値を入力する欄。type="number" で数字専用の入力欄になる -->
+    <div class="inputs">
+      <input type="number" id="num1" value="0">
+      <input type="number" id="num2" value="0">
+    </div>
+
+    <!-- 演算子ボタン。onclick で押したときに呼ぶ関数と引数を指定 -->
+    <div class="buttons">
+      <button class="btn-plus"  onclick="calculate('+')" >+</button>
+      <button class="btn-minus" onclick="calculate('-')" >-</button>
+      <button class="btn-mul"   onclick="calculate('×')" >×</button>
+      <button class="btn-div"   onclick="calculate('÷')" >÷</button>
+    </div>
+
+    <!-- 計算式と結果を表示する場所 -->
+    <p id="formula"></p>
+    <p id="result">ここに結果が表示されます</p>
+    <button id="usePrevBtn" onclick="usePrevResult()">前の結果を使う</button>
+  </div>
+
+  <!-- 計算履歴セクション -->
+  <div class="history-section">
+    <div class="history-header">
+      <h2>計算履歴</h2>
+      <button class="clear-btn" onclick="clearHistory()">履歴をクリア</button>
+    </div>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+
+  <script>
+    // 履歴を保持する配列（最大5件）
+    const MAX_HISTORY = 5;
+    let history      = [];
+    let lastOperator = null;  // 最後に使った演算子（Enterキー用）
+    let lastResult   = null;  // 最後の計算結果（「前の結果を使う」ボタン用）
+
+    // ── 関数 ──────────────────────────────────────────────────────
+    // calculate = 計算を行う関数。押されたボタンの演算子が引数として渡される
+    function calculate(operator) {
+
+      // ── 変数 ──────────────────────────────────────────────────
+      // Number() → 文字列を数値に変換する
+      // document.getElementById('num1').value → id="num1" の入力欄の値を取得
+      let a = Number(document.getElementById('num1').value);
+      let b = Number(document.getElementById('num2').value);
+      let result;   // 計算結果を入れる箱（まだ中身は空）
+      let isError = false;
+      lastOperator = operator;  // Enterキー用に保存
+
+      // ── 条件分岐 ──────────────────────────────────────────────
+      // どの演算子ボタンが押されたかで処理を変える
+      if (operator === '+') {
+        result = a + b;
+      } else if (operator === '-') {
+        result = a - b;
+      } else if (operator === '×') {
+        result = a * b;
+      } else if (operator === '÷') {
+        if (b === 0) {
+          result = 'エラー: 0では割れません';
+          isError = true;
+        } else {
+          result = a / b;
+        }
+      }
+
+      // ── 小数点第3位で四捨五入する ──────────────────────────────
+      // 数値のときだけ丸める（エラー文字列はそのまま）
+      if (!isError) {
+        result = Math.round(result * 1000) / 1000;
+      }
+
+      // ── 計算式を表示する ─────────────────────────────────────
+      const formulaEl  = document.getElementById('formula');
+      const resultEl   = document.getElementById('result');
+      const usePrevBtn = document.getElementById('usePrevBtn');
+
+      if (isError) {
+        formulaEl.textContent = `${a} ${operator} ${b}`;
+      } else {
+        formulaEl.textContent = `${a} ${operator} ${b} =`;
+      }
+
+      // エラー時は赤いスタイル、通常時は元のスタイルに戻す
+      resultEl.className = isError ? 'error' : '';
+
+      // フェードインアニメーションをリセットして再生する
+      resultEl.classList.remove('fade');
+      void resultEl.offsetWidth; // ブラウザに再描画を強制してアニメーションをリセット
+      resultEl.classList.add('fade');
+
+      resultEl.textContent = result;
+
+      // ── 「前の結果を使う」ボタンの表示切り替え ──────────────────
+      if (isError) {
+        lastResult = null;
+        usePrevBtn.style.display = 'none';
+      } else {
+        lastResult = result;
+        usePrevBtn.style.display = 'inline-block';
+      }
+
+      // ── 履歴に追加する ───────────────────────────────────────
+      // 先頭に追加して最大5件に絞る
+      history.unshift({ a, operator, b, result, isError });
+      if (history.length > MAX_HISTORY) {
+        history.pop();
+      }
+      renderHistory();
+    }
+
+    // usePrevResult = 前の計算結果を左の入力欄にセットする関数
+    function usePrevResult() {
+      if (lastResult !== null) {
+        document.getElementById('num1').value = lastResult;
+      }
+    }
+
+    // Enterキーで最後に使った演算子で再計算する
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && lastOperator !== null) {
+        calculate(lastOperator);
+      }
+    });
+
+    // renderHistory = 履歴リストをDOMに反映する関数
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = ''; // 一度クリアして再描画
+
+      history.forEach(function(item) {
+        const li = document.createElement('li');
+        if (item.isError) {
+          li.classList.add('error-item');
+        }
+
+        // 計算式の行
+        const expr = document.createElement('span');
+        expr.className = 'expr';
+        if (item.isError) {
+          expr.textContent = `${item.a} ${item.operator} ${item.b}`;
+        } else {
+          expr.textContent = `${item.a} ${item.operator} ${item.b} =`;
+        }
+
+        // 結果の行
+        const answer = document.createElement('span');
+        answer.className = 'answer';
+        answer.textContent = item.result;
+
+        li.appendChild(expr);
+        li.appendChild(answer);
+        list.appendChild(li);
+      });
+    }
+
+    // clearHistory = 履歴を全件削除する関数
+    function clearHistory() {
+      history = [];
+      renderHistory();
+    }
+  </script>
+
+</body>
+</html>
